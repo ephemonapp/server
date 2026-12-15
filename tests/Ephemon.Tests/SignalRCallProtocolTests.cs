@@ -16,10 +16,13 @@ public sealed class SignalRCallProtocolTests
     public void Call_Should_Bind_Existing_Dial_Frame()
     {
         var services = new ServiceCollection();
+        services.AddLogging();
         services.AddSignalR().AddNewtonsoftJsonProtocol(options =>
             options.PayloadSerializerSettings.Converters.Add(JsonConverters.CallRequest));
         using var provider = services.BuildServiceProvider();
-        var protocol = provider.GetServices<IHubProtocol>().Single(item => item.Name == "json");
+        var resolver = provider.GetRequiredService<IHubProtocolResolver>();
+        var protocol = resolver.GetProtocol("json", null);
+        Assert.IsNotNull(protocol);
         var binder = new Mock<IInvocationBinder>();
         binder.Setup(item => item.GetParameterTypes("call")).Returns([typeof(ICallRequest)]);
         const string frame = """
